@@ -11,6 +11,7 @@ import {
   setPreviewBall, setChargePower, setDispenserReady,
   setKickbackLit, setRampActive, flashRampComplete,
   setLoopBallPos, flashLoopComplete,
+  setTheme, getThemeList, getCurrentTheme,
 } from './renderer.js';
 import { initInput } from './input.js';
 import Audio from './audio.js';
@@ -66,6 +67,7 @@ function cacheDom() {
   els.landscapeWarning = document.getElementById('landscape-warning');
   els.multiplierDisplay = document.getElementById('multiplier-display');
   els.multiplierValue = document.getElementById('multiplier-value');
+  els.themeOptions = document.getElementById('theme-options');
 }
 
 function updateHUD() {
@@ -531,8 +533,33 @@ function handleLandscape() {
   check();
 }
 
+function populateThemeSelector() {
+  const themes = getThemeList();
+  const current = getCurrentTheme();
+  els.themeOptions.innerHTML = '';
+  themes.forEach(t => {
+    const btn = document.createElement('button');
+    btn.className = 'theme-btn' + (t.id === current ? ' selected' : '');
+    btn.dataset.theme = t.id;
+    btn.innerHTML = `<span class="theme-preview" style="background: ${t.preview}"></span><span class="theme-name">${t.name}</span>`;
+    btn.addEventListener('click', () => selectTheme(t.id));
+    els.themeOptions.appendChild(btn);
+  });
+}
+
+function selectTheme(id) {
+  setTheme(id);
+  localStorage.setItem('pinball_theme', id);
+  els.themeOptions.querySelectorAll('.theme-btn').forEach(btn => {
+    btn.classList.toggle('selected', btn.dataset.theme === id);
+  });
+}
+
 function init() {
   cacheDom();
+  const savedTheme = localStorage.getItem('pinball_theme') || 'neon';
+  setTheme(savedTheme);
+
   const physics = initPhysics();
   initRenderer();
 
@@ -546,6 +573,8 @@ function init() {
 
   els.menuHighScore.textContent = highScore.toLocaleString();
   els.highScoreValue.textContent = highScore.toLocaleString();
+
+  populateThemeSelector();
 
   els.startBtn.addEventListener('click', () => { Audio.init(); startGame(); });
   els.replayBtn.addEventListener('click', () => { startGame(); });

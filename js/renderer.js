@@ -18,60 +18,214 @@ let rampCompleteFlash = 0;
 let loopBallPos = null;
 let loopFlashTime = 0;
 
-const C = {
-  bg: '#080820',
-  playfield: '#0c0c30',
-  border: '#c62828',
-  borderGlow: 'rgba(198, 40, 40, 0.4)',
-  rail: '#1a237e',
-  railEdge: '#283593',
-  wall: '#1a237e',
-  wallGlow: '#3949ab',
-  flipper: '#e53935',
-  flipperGlow: 'rgba(229, 57, 53, 0.6)',
-  flipperHighlight: '#ff8a80',
-  ball: '#e0e0e0',
-  ballGlow: 'rgba(200, 230, 255, 0.8)',
-  ballHighlight: '#ffffff',
-  bumperBase: '#4527a0',
-  bumperRing: '#7c4dff',
-  bumperCap: '#b388ff',
-  bumperHit: '#ff4081',
-  bumperHitGlow: 'rgba(255, 64, 129, 0.8)',
-  slingBase: '#e65100',
-  slingRubber: '#ff9100',
-  slingGlow: 'rgba(255, 145, 0, 0.5)',
-  target: '#76ff03',
-  targetHit: '#ffffff',
-  targetGlow: 'rgba(118, 255, 3, 0.6)',
-  dotYellow: '#fdd835',
-  dotBlue: '#42a5f5',
-  drain: 'rgba(229, 57, 53, 0.12)',
-  lane: 'rgba(66, 165, 245, 0.06)',
-  laneEdge: 'rgba(66, 165, 245, 0.18)',
-  centerRing: '#1565c0',
-  centerGlow: 'rgba(21, 101, 192, 0.3)',
-  arrow: 'rgba(66, 165, 245, 0.15)',
-  powerEmpty: 'rgba(255, 255, 255, 0.12)',
-  powerGlow: 'rgba(255, 64, 129, 0.7)',
-  dispenserOff: 'rgba(100, 100, 150, 0.4)',
-  dispenserReady: '#fdd835',
-  dispenserReadyGlow: 'rgba(253, 216, 53, 0.7)',
-  rampIdle: 'rgba(0, 230, 118, 0.15)',
-  rampActive: '#00e676',
-  rampActiveGlow: 'rgba(0, 230, 118, 0.7)',
-  rampFlash: '#ffffff',
-  spinnerBar: '#b388ff',
-  spinnerGlow: 'rgba(179, 136, 255, 0.6)',
-  kickbackOn: '#00e676',
-  kickbackOnGlow: 'rgba(0, 230, 118, 0.7)',
-  kickbackOff: 'rgba(100, 100, 150, 0.3)',
-  loopTrack: '#fdd835',
-  loopTrackGlow: 'rgba(253, 216, 53, 0.6)',
-  loopBall: '#ffd54f',
-  loopBallGlow: 'rgba(255, 213, 79, 0.9)',
-  loopFlash: 'rgba(255, 215, 0, 0.8)',
+function hexToRgba(hex, a) {
+  return `rgba(${parseInt(hex.slice(1,3),16)}, ${parseInt(hex.slice(3,5),16)}, ${parseInt(hex.slice(5,7),16)}, ${a})`;
+}
+
+const THEME_DEFS = {
+  neon: {
+    name: 'NEON',
+    preview: 'linear-gradient(135deg, #080820, #4527a0, #00e5ff)',
+    colors: {
+      bg: '#080820', playfield: '#0c0c30',
+      border: '#c62828', borderGlow: 'rgba(198, 40, 40, 0.4)',
+      rail: '#1a237e', railEdge: '#283593', wall: '#1a237e', wallGlow: '#3949ab',
+      flipper: '#e53935', flipperGlow: 'rgba(229, 57, 53, 0.6)', flipperHighlight: '#ff8a80',
+      ball: '#e0e0e0', ballGlow: 'rgba(200, 230, 255, 0.8)', ballHighlight: '#ffffff',
+      bumperBase: '#4527a0', bumperRing: '#7c4dff', bumperCap: '#b388ff',
+      bumperHit: '#ff4081', bumperHitGlow: 'rgba(255, 64, 129, 0.8)',
+      slingBase: '#e65100', slingRubber: '#ff9100', slingGlow: 'rgba(255, 145, 0, 0.5)',
+      target: '#76ff03', targetHit: '#ffffff', targetGlow: 'rgba(118, 255, 3, 0.6)',
+      dotYellow: '#fdd835', dotBlue: '#42a5f5',
+      drain: 'rgba(229, 57, 53, 0.12)',
+      lane: 'rgba(66, 165, 245, 0.06)', laneEdge: 'rgba(66, 165, 245, 0.18)',
+      centerRing: '#1565c0', centerGlow: 'rgba(21, 101, 192, 0.3)',
+      arrow: 'rgba(66, 165, 245, 0.15)',
+      powerEmpty: 'rgba(255, 255, 255, 0.12)', powerGlow: 'rgba(255, 64, 129, 0.7)',
+      dispenserOff: 'rgba(100, 100, 150, 0.4)',
+      dispenserReady: '#fdd835', dispenserReadyGlow: 'rgba(253, 216, 53, 0.7)',
+      rampIdle: 'rgba(0, 230, 118, 0.15)', rampActive: '#00e676',
+      rampActiveGlow: 'rgba(0, 230, 118, 0.7)', rampFlash: '#ffffff',
+      spinnerBar: '#b388ff', spinnerGlow: 'rgba(179, 136, 255, 0.6)',
+      kickbackOn: '#00e676', kickbackOnGlow: 'rgba(0, 230, 118, 0.7)',
+      kickbackOff: 'rgba(100, 100, 150, 0.3)',
+      loopTrack: '#fdd835', loopTrackGlow: 'rgba(253, 216, 53, 0.6)',
+      loopBall: '#ffd54f', loopBallGlow: 'rgba(255, 213, 79, 0.9)',
+      loopFlash: 'rgba(255, 215, 0, 0.8)',
+    },
+    css: { bg: '#050510', accent: '#00e5ff', secondary: '#ff4081', highlight: '#ffab40', multiplier: '#76ff03', gameover: '#ff4081', btnFrom: '#00e5ff', btnTo: '#7c4dff' },
+  },
+  retro: {
+    name: 'RETRO',
+    preview: 'linear-gradient(135deg, #120800, #b71c1c, #ff8f00)',
+    colors: {
+      bg: '#120800', playfield: '#1c1005',
+      border: '#b71c1c', borderGlow: 'rgba(183, 28, 28, 0.4)',
+      rail: '#4e342e', railEdge: '#6d4c41', wall: '#4e342e', wallGlow: '#8d6e63',
+      flipper: '#ff8f00', flipperGlow: 'rgba(255, 143, 0, 0.6)', flipperHighlight: '#ffcc80',
+      ball: '#e0e0e0', ballGlow: 'rgba(255, 220, 180, 0.8)', ballHighlight: '#ffffff',
+      bumperBase: '#b71c1c', bumperRing: '#f44336', bumperCap: '#ff8a80',
+      bumperHit: '#fdd835', bumperHitGlow: 'rgba(253, 216, 53, 0.8)',
+      slingBase: '#bf360c', slingRubber: '#ff6d00', slingGlow: 'rgba(255, 109, 0, 0.5)',
+      target: '#fdd835', targetHit: '#ffffff', targetGlow: 'rgba(253, 216, 53, 0.6)',
+      dotYellow: '#ffab00', dotBlue: '#ff8f00',
+      drain: 'rgba(183, 28, 28, 0.12)',
+      lane: 'rgba(255, 143, 0, 0.06)', laneEdge: 'rgba(255, 143, 0, 0.18)',
+      centerRing: '#e65100', centerGlow: 'rgba(230, 81, 0, 0.3)',
+      arrow: 'rgba(255, 143, 0, 0.15)',
+      powerEmpty: 'rgba(255, 255, 255, 0.12)', powerGlow: 'rgba(255, 109, 0, 0.7)',
+      dispenserOff: 'rgba(150, 100, 80, 0.4)',
+      dispenserReady: '#fdd835', dispenserReadyGlow: 'rgba(253, 216, 53, 0.7)',
+      rampIdle: 'rgba(255, 143, 0, 0.15)', rampActive: '#ff8f00',
+      rampActiveGlow: 'rgba(255, 143, 0, 0.7)', rampFlash: '#ffffff',
+      spinnerBar: '#ff8a80', spinnerGlow: 'rgba(255, 138, 128, 0.6)',
+      kickbackOn: '#fdd835', kickbackOnGlow: 'rgba(253, 216, 53, 0.7)',
+      kickbackOff: 'rgba(150, 100, 80, 0.3)',
+      loopTrack: '#ff8f00', loopTrackGlow: 'rgba(255, 143, 0, 0.6)',
+      loopBall: '#ffcc80', loopBallGlow: 'rgba(255, 204, 128, 0.9)',
+      loopFlash: 'rgba(255, 200, 50, 0.8)',
+    },
+    css: { bg: '#0a0500', accent: '#ff8f00', secondary: '#f44336', highlight: '#fdd835', multiplier: '#ff6d00', gameover: '#f44336', btnFrom: '#ff8f00', btnTo: '#b71c1c' },
+  },
+  cyber: {
+    name: 'CYBER',
+    preview: 'linear-gradient(135deg, #000d00, #1b5e20, #00e676)',
+    colors: {
+      bg: '#000d00', playfield: '#001a00',
+      border: '#1b5e20', borderGlow: 'rgba(27, 94, 32, 0.4)',
+      rail: '#0d3b0d', railEdge: '#2e7d32', wall: '#0d3b0d', wallGlow: '#388e3c',
+      flipper: '#00e676', flipperGlow: 'rgba(0, 230, 118, 0.6)', flipperHighlight: '#b9f6ca',
+      ball: '#e0e0e0', ballGlow: 'rgba(180, 255, 200, 0.8)', ballHighlight: '#ffffff',
+      bumperBase: '#1b5e20', bumperRing: '#4caf50', bumperCap: '#a5d6a7',
+      bumperHit: '#69f0ae', bumperHitGlow: 'rgba(105, 240, 174, 0.8)',
+      slingBase: '#004d40', slingRubber: '#00bfa5', slingGlow: 'rgba(0, 191, 165, 0.5)',
+      target: '#69f0ae', targetHit: '#ffffff', targetGlow: 'rgba(105, 240, 174, 0.6)',
+      dotYellow: '#69f0ae', dotBlue: '#00e676',
+      drain: 'rgba(27, 94, 32, 0.12)',
+      lane: 'rgba(0, 230, 118, 0.06)', laneEdge: 'rgba(0, 230, 118, 0.18)',
+      centerRing: '#2e7d32', centerGlow: 'rgba(46, 125, 50, 0.3)',
+      arrow: 'rgba(0, 230, 118, 0.15)',
+      powerEmpty: 'rgba(255, 255, 255, 0.12)', powerGlow: 'rgba(0, 230, 118, 0.7)',
+      dispenserOff: 'rgba(80, 120, 80, 0.4)',
+      dispenserReady: '#69f0ae', dispenserReadyGlow: 'rgba(105, 240, 174, 0.7)',
+      rampIdle: 'rgba(0, 230, 118, 0.15)', rampActive: '#00e676',
+      rampActiveGlow: 'rgba(0, 230, 118, 0.7)', rampFlash: '#ffffff',
+      spinnerBar: '#a5d6a7', spinnerGlow: 'rgba(165, 214, 167, 0.6)',
+      kickbackOn: '#69f0ae', kickbackOnGlow: 'rgba(105, 240, 174, 0.7)',
+      kickbackOff: 'rgba(80, 120, 80, 0.3)',
+      loopTrack: '#00e676', loopTrackGlow: 'rgba(0, 230, 118, 0.6)',
+      loopBall: '#b9f6ca', loopBallGlow: 'rgba(185, 246, 202, 0.9)',
+      loopFlash: 'rgba(0, 255, 130, 0.8)',
+    },
+    css: { bg: '#000800', accent: '#00e676', secondary: '#69f0ae', highlight: '#b9f6ca', multiplier: '#00c853', gameover: '#69f0ae', btnFrom: '#00e676', btnTo: '#1b5e20' },
+  },
+  inferno: {
+    name: 'INFERNO',
+    preview: 'linear-gradient(135deg, #100200, #bf360c, #fdd835)',
+    colors: {
+      bg: '#100200', playfield: '#1a0800',
+      border: '#e65100', borderGlow: 'rgba(230, 81, 0, 0.4)',
+      rail: '#3e2723', railEdge: '#5d4037', wall: '#3e2723', wallGlow: '#6d4c41',
+      flipper: '#ff6d00', flipperGlow: 'rgba(255, 109, 0, 0.6)', flipperHighlight: '#ffab40',
+      ball: '#e0e0e0', ballGlow: 'rgba(255, 210, 170, 0.8)', ballHighlight: '#ffffff',
+      bumperBase: '#bf360c', bumperRing: '#ff5722', bumperCap: '#ff8a65',
+      bumperHit: '#fdd835', bumperHitGlow: 'rgba(253, 216, 53, 0.8)',
+      slingBase: '#d84315', slingRubber: '#ff3d00', slingGlow: 'rgba(255, 61, 0, 0.5)',
+      target: '#fdd835', targetHit: '#ffffff', targetGlow: 'rgba(253, 216, 53, 0.6)',
+      dotYellow: '#ffab00', dotBlue: '#ff6d00',
+      drain: 'rgba(230, 81, 0, 0.12)',
+      lane: 'rgba(255, 109, 0, 0.06)', laneEdge: 'rgba(255, 109, 0, 0.18)',
+      centerRing: '#e65100', centerGlow: 'rgba(230, 81, 0, 0.3)',
+      arrow: 'rgba(255, 109, 0, 0.15)',
+      powerEmpty: 'rgba(255, 255, 255, 0.12)', powerGlow: 'rgba(255, 61, 0, 0.7)',
+      dispenserOff: 'rgba(150, 100, 80, 0.4)',
+      dispenserReady: '#fdd835', dispenserReadyGlow: 'rgba(253, 216, 53, 0.7)',
+      rampIdle: 'rgba(255, 109, 0, 0.15)', rampActive: '#ff6d00',
+      rampActiveGlow: 'rgba(255, 109, 0, 0.7)', rampFlash: '#ffffff',
+      spinnerBar: '#ff8a65', spinnerGlow: 'rgba(255, 138, 101, 0.6)',
+      kickbackOn: '#fdd835', kickbackOnGlow: 'rgba(253, 216, 53, 0.7)',
+      kickbackOff: 'rgba(150, 100, 80, 0.3)',
+      loopTrack: '#ff6d00', loopTrackGlow: 'rgba(255, 109, 0, 0.6)',
+      loopBall: '#ffab40', loopBallGlow: 'rgba(255, 171, 64, 0.9)',
+      loopFlash: 'rgba(255, 180, 0, 0.8)',
+    },
+    css: { bg: '#080100', accent: '#ff6d00', secondary: '#ff3d00', highlight: '#fdd835', multiplier: '#ff9100', gameover: '#ff3d00', btnFrom: '#ff6d00', btnTo: '#bf360c' },
+  },
+  ocean: {
+    name: 'OCEAN',
+    preview: 'linear-gradient(135deg, #001020, #006064, #4dd0e1)',
+    colors: {
+      bg: '#001020', playfield: '#001830',
+      border: '#006064', borderGlow: 'rgba(0, 96, 100, 0.4)',
+      rail: '#004d40', railEdge: '#00695c', wall: '#004d40', wallGlow: '#00897b',
+      flipper: '#ff7043', flipperGlow: 'rgba(255, 112, 67, 0.6)', flipperHighlight: '#ffab91',
+      ball: '#e0e0e0', ballGlow: 'rgba(180, 240, 255, 0.8)', ballHighlight: '#ffffff',
+      bumperBase: '#00695c', bumperRing: '#26a69a', bumperCap: '#80cbc4',
+      bumperHit: '#ff7043', bumperHitGlow: 'rgba(255, 112, 67, 0.8)',
+      slingBase: '#00838f', slingRubber: '#00acc1', slingGlow: 'rgba(0, 172, 193, 0.5)',
+      target: '#4dd0e1', targetHit: '#ffffff', targetGlow: 'rgba(77, 208, 225, 0.6)',
+      dotYellow: '#4dd0e1', dotBlue: '#26c6da',
+      drain: 'rgba(0, 96, 100, 0.12)',
+      lane: 'rgba(0, 188, 212, 0.06)', laneEdge: 'rgba(0, 188, 212, 0.18)',
+      centerRing: '#00838f', centerGlow: 'rgba(0, 131, 143, 0.3)',
+      arrow: 'rgba(0, 188, 212, 0.15)',
+      powerEmpty: 'rgba(255, 255, 255, 0.12)', powerGlow: 'rgba(255, 112, 67, 0.7)',
+      dispenserOff: 'rgba(80, 120, 130, 0.4)',
+      dispenserReady: '#4dd0e1', dispenserReadyGlow: 'rgba(77, 208, 225, 0.7)',
+      rampIdle: 'rgba(0, 188, 212, 0.15)', rampActive: '#00bcd4',
+      rampActiveGlow: 'rgba(0, 188, 212, 0.7)', rampFlash: '#ffffff',
+      spinnerBar: '#80cbc4', spinnerGlow: 'rgba(128, 203, 196, 0.6)',
+      kickbackOn: '#4dd0e1', kickbackOnGlow: 'rgba(77, 208, 225, 0.7)',
+      kickbackOff: 'rgba(80, 120, 130, 0.3)',
+      loopTrack: '#00bcd4', loopTrackGlow: 'rgba(0, 188, 212, 0.6)',
+      loopBall: '#80deea', loopBallGlow: 'rgba(128, 222, 234, 0.9)',
+      loopFlash: 'rgba(0, 220, 255, 0.8)',
+    },
+    css: { bg: '#000a15', accent: '#4dd0e1', secondary: '#ff7043', highlight: '#26c6da', multiplier: '#80cbc4', gameover: '#ff7043', btnFrom: '#4dd0e1', btnTo: '#006064' },
+  },
 };
+
+let currentTheme = 'neon';
+const C = { ...THEME_DEFS.neon.colors };
+
+function applyCssTheme(t) {
+  const s = document.documentElement.style;
+  s.setProperty('--bg', t.bg);
+  s.setProperty('--accent', t.accent);
+  s.setProperty('--accent-glow', hexToRgba(t.accent, 0.8));
+  s.setProperty('--accent-glow-soft', hexToRgba(t.accent, 0.6));
+  s.setProperty('--accent-glow-dim', hexToRgba(t.accent, 0.3));
+  s.setProperty('--accent-bg', hexToRgba(t.accent, 0.15));
+  s.setProperty('--secondary', t.secondary);
+  s.setProperty('--secondary-glow', hexToRgba(t.secondary, 0.8));
+  s.setProperty('--secondary-bg', hexToRgba(t.secondary, 0.3));
+  s.setProperty('--secondary-bg-light', hexToRgba(t.secondary, 0.15));
+  s.setProperty('--highlight', t.highlight);
+  s.setProperty('--highlight-glow', hexToRgba(t.highlight, 0.8));
+  s.setProperty('--highlight-glow-soft', hexToRgba(t.highlight, 0.5));
+  s.setProperty('--multiplier-color', t.multiplier);
+  s.setProperty('--multiplier-glow', hexToRgba(t.multiplier, 0.8));
+  s.setProperty('--gameover-color', t.gameover);
+  s.setProperty('--gameover-glow', hexToRgba(t.gameover, 0.6));
+  s.setProperty('--btn-from', t.btnFrom);
+  s.setProperty('--btn-to', t.btnTo);
+  s.setProperty('--btn-glow', hexToRgba(t.btnFrom, 0.4));
+}
+
+function setTheme(id) {
+  if (!THEME_DEFS[id]) return;
+  currentTheme = id;
+  Object.assign(C, THEME_DEFS[id].colors);
+  applyCssTheme(THEME_DEFS[id].css);
+}
+
+function getThemeList() {
+  return Object.entries(THEME_DEFS).map(([id, t]) => ({ id, name: t.name, preview: t.preview }));
+}
+
+function getCurrentTheme() {
+  return currentTheme;
+}
 
 function initRenderer() {
   canvas = document.getElementById('game-canvas');
@@ -782,5 +936,6 @@ export {
   setPreviewBall, setChargePower, setDispenserReady,
   setKickbackLit, setRampActive, flashRampComplete,
   setLoopBallPos, flashLoopComplete,
+  setTheme, getThemeList, getCurrentTheme,
   W, H,
 };

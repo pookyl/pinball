@@ -78,20 +78,20 @@ function createWalls() {
   w.push(Bodies.rectangle(378, 48, 60, 10, wallOpts({ angle: Math.PI / 4, restitution: 0.8 })));
 
   // Top area -- arch lowered so gap to top wall > ball diameter (was 23px, now 31px)
-  w.push(Bodies.rectangle(130, 36, 150, 10, wallOpts({ chamfer: { radius: 5 }, angle: 0.08, restitution: 0.8 })));
-  w.push(Bodies.rectangle(48, 95, 8, 90, wallOpts({ angle: 0.22, chamfer: { radius: 4 } })));
-  w.push(Bodies.rectangle(60, 50, 50, 8, wallOpts({ angle: 0.35, chamfer: { radius: 4 }, restitution: 0.7 })));
+  //w.push(Bodies.rectangle(130, 36, 150, 10, wallOpts({ chamfer: { radius: 5 }, angle: 0.08, restitution: 0.8 })));
+  //w.push(Bodies.rectangle(48, 95, 8, 90, wallOpts({ angle: 0.22, chamfer: { radius: 4 } })));
+  w.push(Bodies.rectangle(40, 130, 50, 8, wallOpts({ angle: 0.45, chamfer: { radius: 4 }, restitution: 0.7 })));
   w.push(fillet(56, 144, 10));
   // Left inner wall: seals the entire channel between left boundary and left rails
   w.push(Bodies.rectangle(14, 245, 8, 410, wallOpts({ chamfer: { radius: 4 } })));
 
   // Left side rails
-  w.push(Bodies.rectangle(42, 220, 8, 110, wallOpts({ angle: 0.12, chamfer: { radius: 4 } })));
-  w.push(fillet(40, 278, 10));
-  w.push(Bodies.rectangle(38, 380, 8, 120, wallOpts({ angle: 0.08, chamfer: { radius: 4 } })));
-  w.push(fillet(34, 445, 12));
+  w.push(Bodies.rectangle(60, 400, 8, 110, wallOpts({ angle: 0, chamfer: { radius: 4 } })));
+  //w.push(fillet(40, 278, 10));
+ // w.push(Bodies.rectangle(38, 380, 8, 120, wallOpts({ angle: 0.08, chamfer: { radius: 4 } })));
+  //w.push(fillet(34, 445, 12));
   // Left guide: bridges gap between left rail fillet and left slingshot
-  w.push(Bodies.rectangle(50, 472, 8, 48, wallOpts({ angle: 0.38, chamfer: { radius: 4 } })));
+  //w.push(Bodies.rectangle(50, 472, 8, 48, wallOpts({ angle: 0.38, chamfer: { radius: 4 } })));
   w.push(fillet(60, 494, 6));
 
   // Right side rails -- angled steeply inward, gap to tunnel wall always > ball diameter

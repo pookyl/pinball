@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Neon Pinball</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="game-canvas"></canvas>
+
+    <div id="hud">
+      <div id="score-display">
+        <span id="score-label">SCORE</span>
+        <span id="score-value">0</span>
+      </div>
+      <div id="balls-display">
+        <span id="balls-label">BALLS</span>
+        <span id="balls-value">3</span>
+      </div>
+      <div id="multiplier-display" class="hidden">
+        <span id="multiplier-label">MULTI</span>
+        <span id="multiplier-value">x1</span>
+      </div>
+      <div id="high-score-display">
+        <span id="high-score-label">BEST</span>
+        <span id="high-score-value">0</span>
+      </div>
+    </div>
+
+    <div id="launch-btn" class="hidden">HOLD TO LAUNCH</div>
+
+    <div id="menu-overlay">
+      <div id="menu-content">
+        <h1>NEON<br>PINBALL</h1>
+        <p class="instructions">Tap left or right to flip<br>Hold &amp; release LAUNCH to control power<br>Shoot the orbit &amp; spinner for combos!</p>
+        <button id="start-btn">START GAME</button>
+        <p class="high-score-text">BEST: <span id="menu-high-score">0</span></p>
+      </div>
+    </div>
+
+    <div id="gameover-overlay" class="hidden">
+      <div id="gameover-content">
+        <h2>GAME OVER</h2>
+        <p class="final-score-text">SCORE</p>
+        <p id="final-score">0</p>
+        <p id="new-high-score" class="hidden">NEW HIGH SCORE!</p>
+        <button id="replay-btn">PLAY AGAIN</button>
+      </div>
+    </div>
+
+    <div id="landscape-warning" class="hidden">
+      <p>Please rotate your device to<br><strong>PORTRAIT</strong><br>mode to play</p>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.20.0/matter.min.js"></script>
+  <script type="module" src="js/audio.js"></script>
+  <script type="module" src="js/physics.js"></script>
+  <script type="module" src="js/renderer.js"></script>
+  <script type="module" src="js/input.js"></script>
+  <script type="module" src="js/game.js"></script>
+</body>
+</html>

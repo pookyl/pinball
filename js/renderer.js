@@ -1,7 +1,8 @@
 import {
   W, H, getState, LANE_INNER_X, LAUNCH_X, LAUNCH_Y, PF_CENTER,
-  DISPENSER_X, DISPENSER_Y, SPINNER_X, SPINNER_Y, KICKBACK_X, KICKBACK_Y,
-  RAMP_ENTRY_X, RAMP_ENTRY_Y, LOOP_X, LOOP_Y, LOOP_R,
+  DISPENSER_X, DISPENSER_Y, DISPENSER2_X, DISPENSER2_Y, SPINNER_X, SPINNER_Y, KICKBACK_X, KICKBACK_Y,
+  RAMP_ENTRY_X, RAMP_ENTRY_Y, RAMP2_ENTRY_X, RAMP2_ENTRY_Y, RAMP3_ENTRY_X, RAMP3_ENTRY_Y,
+  LOOP_X, LOOP_Y, LOOP_R,
 } from './physics.js';
 
 let canvas, ctx;
@@ -12,9 +13,14 @@ let ballTrails = new Map();
 let showPreviewBall = false;
 let chargePower = -1;
 let dispenserReady = true;
+let dispenser2Ready = true;
 let kickbackLit = true;
 let rampActiveTime = 0;
 let rampCompleteFlash = 0;
+let ramp2ActiveTime = 0;
+let ramp2CompleteFlash = 0;
+let ramp3ActiveTime = 0;
+let ramp3CompleteFlash = 0;
 let loopBallPos = null;
 let loopFlashTime = 0;
 
@@ -158,7 +164,7 @@ const THEME_DEFS = {
       bg: '#001020', playfield: '#001830',
       border: '#006064', borderGlow: 'rgba(0, 96, 100, 0.4)',
       rail: '#004d40', railEdge: '#00695c', wall: '#004d40', wallGlow: '#00897b',
-      flipper: '#ff7043', flipperGlow: 'rgba(255, 112, 67, 0.6)', flipperHighlight: '#ffab91',
+      flipper: '#00bcd4', flipperGlow: 'rgba(0, 188, 212, 0.6)', flipperHighlight: '#80deea',
       ball: '#e0e0e0', ballGlow: 'rgba(180, 240, 255, 0.8)', ballHighlight: '#ffffff',
       bumperBase: '#00695c', bumperRing: '#26a69a', bumperCap: '#80cbc4',
       bumperHit: '#ff7043', bumperHitGlow: 'rgba(255, 112, 67, 0.8)',
@@ -541,6 +547,142 @@ function drawRampPath() {
   ctx.shadowBlur = 0;
 }
 
+// === LEFT RAMP (RAMP 2) ===
+
+function drawRamp2Path() {
+  const now = Date.now();
+  const active = now - ramp2ActiveTime < 5000;
+  const flash = now - ramp2CompleteFlash < 600;
+  const flashAlpha = flash ? 1 - (now - ramp2CompleteFlash) / 600 : 0;
+  const rx = RAMP2_ENTRY_X, ry = RAMP2_ENTRY_Y;
+
+  const points = [
+    { x: rx, y: ry + 60, a: -Math.PI / 2 - 0.15 },
+    { x: rx, y: ry, a: -Math.PI / 2 - 0.1 },
+    { x: rx - 8, y: ry - 75, a: -Math.PI / 2 - 0.15 },
+    { x: rx - 16, y: ry - 150, a: -Math.PI / 2 - 0.2 },
+    { x: rx - 24, y: ry - 225, a: -Math.PI / 2 - 0.15 },
+    { x: rx - 30, y: ry - 300, a: -Math.PI / 2 - 0.1 },
+    { x: rx - 34, y: ry - 375, a: -Math.PI / 2 },
+  ];
+
+  const gatePulse = active ? 0.8 : 0.3 + 0.15 * Math.sin(now / 800);
+  const gateColor = flash
+    ? `rgba(255, 255, 255, ${flashAlpha})`
+    : `rgba(186, 85, 211, ${gatePulse})`;
+  ctx.strokeStyle = gateColor;
+  ctx.lineWidth = 2;
+  if (active || flash) { ctx.shadowColor = 'rgba(186, 85, 211, 0.7)'; ctx.shadowBlur = 8; }
+  ctx.beginPath(); ctx.moveTo(rx - 18, ry + 10); ctx.lineTo(rx - 18, ry - 10); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(rx + 18, ry + 10); ctx.lineTo(rx + 18, ry - 10); ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  points.forEach((p, i) => {
+    const wave = active ? 0.7 + 0.3 * Math.sin(now / 150 - i * 0.8) : 0.4 + 0.2 * Math.sin(now / 1200 + i * 0.5);
+    let color, glow, gs;
+    if (flash) {
+      color = `rgba(255, 255, 255, ${flashAlpha * 0.9})`;
+      glow = `rgba(255, 255, 255, ${flashAlpha})`;
+      gs = 14;
+    } else if (active) {
+      color = `rgba(186, 85, 211, ${wave})`;
+      glow = 'rgba(186, 85, 211, 0.7)';
+      gs = 8;
+    } else {
+      color = `rgba(186, 85, 211, ${wave * 0.5})`;
+      glow = null;
+      gs = 0;
+    }
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.a);
+    if (glow && gs) { ctx.shadowColor = glow; ctx.shadowBlur = gs; }
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(8, 0); ctx.lineTo(-5, -6); ctx.lineTo(-3, 0); ctx.lineTo(-5, 6);
+    ctx.closePath(); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.restore();
+  });
+
+  ctx.fillStyle = active || flash
+    ? (flash ? `rgba(255,255,255,${flashAlpha * 0.9})` : 'rgba(186, 85, 211, 0.85)')
+    : 'rgba(186, 85, 211, 0.3)';
+  ctx.font = 'bold 8px system-ui';
+  ctx.textAlign = 'center';
+  if (flash) { ctx.shadowColor = 'rgba(255,255,255,0.8)'; ctx.shadowBlur = 10; }
+  ctx.fillText('LEFT', rx, ry + 25);
+  ctx.shadowBlur = 0;
+}
+
+// === RIGHT RAMP (RAMP 3) ===
+
+function drawRamp3Path() {
+  const now = Date.now();
+  const active = now - ramp3ActiveTime < 5000;
+  const flash = now - ramp3CompleteFlash < 600;
+  const flashAlpha = flash ? 1 - (now - ramp3CompleteFlash) / 600 : 0;
+  const rx = RAMP3_ENTRY_X, ry = RAMP3_ENTRY_Y;
+
+  const points = [
+    { x: rx, y: ry + 55, a: -Math.PI / 2 + 0.15 },
+    { x: rx, y: ry, a: -Math.PI / 2 + 0.1 },
+    { x: rx + 4, y: ry - 70, a: -Math.PI / 2 + 0.12 },
+    { x: rx + 8, y: ry - 140, a: -Math.PI / 2 + 0.1 },
+    { x: rx + 10, y: ry - 210, a: -Math.PI / 2 + 0.05 },
+    { x: rx + 12, y: ry - 280, a: -Math.PI / 2 },
+    { x: rx + 12, y: ry - 345, a: -Math.PI / 2 },
+  ];
+
+  const gatePulse = active ? 0.8 : 0.3 + 0.15 * Math.sin(now / 800);
+  const gateColor = flash
+    ? `rgba(255, 255, 255, ${flashAlpha})`
+    : `rgba(0, 188, 255, ${gatePulse})`;
+  ctx.strokeStyle = gateColor;
+  ctx.lineWidth = 2;
+  if (active || flash) { ctx.shadowColor = 'rgba(0, 188, 255, 0.7)'; ctx.shadowBlur = 8; }
+  ctx.beginPath(); ctx.moveTo(rx - 18, ry + 10); ctx.lineTo(rx - 18, ry - 10); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(rx + 18, ry + 10); ctx.lineTo(rx + 18, ry - 10); ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  points.forEach((p, i) => {
+    const wave = active ? 0.7 + 0.3 * Math.sin(now / 150 - i * 0.8) : 0.4 + 0.2 * Math.sin(now / 1200 + i * 0.5);
+    let color, glow, gs;
+    if (flash) {
+      color = `rgba(255, 255, 255, ${flashAlpha * 0.9})`;
+      glow = `rgba(255, 255, 255, ${flashAlpha})`;
+      gs = 14;
+    } else if (active) {
+      color = `rgba(0, 188, 255, ${wave})`;
+      glow = 'rgba(0, 188, 255, 0.7)';
+      gs = 8;
+    } else {
+      color = `rgba(0, 188, 255, ${wave * 0.5})`;
+      glow = null;
+      gs = 0;
+    }
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.a);
+    if (glow && gs) { ctx.shadowColor = glow; ctx.shadowBlur = gs; }
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(8, 0); ctx.lineTo(-5, -6); ctx.lineTo(-3, 0); ctx.lineTo(-5, 6);
+    ctx.closePath(); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.restore();
+  });
+
+  ctx.fillStyle = active || flash
+    ? (flash ? `rgba(255,255,255,${flashAlpha * 0.9})` : 'rgba(0, 188, 255, 0.85)')
+    : 'rgba(0, 188, 255, 0.3)';
+  ctx.font = 'bold 8px system-ui';
+  ctx.textAlign = 'center';
+  if (flash) { ctx.shadowColor = 'rgba(255,255,255,0.8)'; ctx.shadowBlur = 10; }
+  ctx.fillText('RIGHT', rx, ry + 25);
+  ctx.shadowBlur = 0;
+}
+
 // === SPINNER ===
 
 function drawSpinner(spinnerBody) {
@@ -660,11 +802,10 @@ function drawKickback() {
 
 // === DISPENSER ===
 
-function drawDispenser() {
-  const dx = DISPENSER_X, dy = DISPENSER_Y;
+function drawDispenserAt(dx, dy, ready) {
   const now = Date.now();
 
-  if (dispenserReady) {
+  if (ready) {
     const pulse = 0.6 + 0.4 * Math.sin(now / 400);
     fillCircle(dx, dy, 28, `rgba(253, 216, 53, ${0.06 * pulse})`, null, 0);
     strokeCircle(dx, dy, 26, C.dispenserReady, 2.5, C.dispenserReadyGlow, 10 * pulse);
@@ -673,18 +814,23 @@ function drawDispenser() {
   }
 
   fillCircle(dx, dy, 20, 'rgba(0,0,0,0.35)', null, 0);
-  strokeCircle(dx, dy, 14, dispenserReady ? 'rgba(253, 216, 53, 0.5)' : 'rgba(100, 100, 150, 0.2)', 1.5, null, 0);
+  strokeCircle(dx, dy, 14, ready ? 'rgba(253, 216, 53, 0.5)' : 'rgba(100, 100, 150, 0.2)', 1.5, null, 0);
 
-  ctx.fillStyle = dispenserReady ? C.dispenserReady : 'rgba(150,150,200,0.3)';
+  ctx.fillStyle = ready ? C.dispenserReady : 'rgba(150,150,200,0.3)';
   ctx.font = 'bold 12px system-ui';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText('+', dx, dy - 1);
 
-  ctx.fillStyle = dispenserReady ? 'rgba(253, 216, 53, 0.85)' : 'rgba(200, 200, 255, 0.25)';
+  ctx.fillStyle = ready ? 'rgba(253, 216, 53, 0.85)' : 'rgba(200, 200, 255, 0.25)';
   ctx.font = 'bold 7px system-ui';
   ctx.fillText('EXTRA', dx, dy + 30);
   ctx.fillText('BALL', dx, dy + 39);
+}
+
+function drawDispenser() {
+  drawDispenserAt(DISPENSER_X, DISPENSER_Y, dispenserReady);
+  drawDispenserAt(DISPENSER2_X, DISPENSER2_Y, dispenser2Ready);
 }
 
 // === PHYSICS BODY DRAWING ===
@@ -720,10 +866,10 @@ function drawFlippers(left, right) {
     ctx.fillStyle = C.flipper; ctx.fill(); ctx.shadowBlur = 0;
     ctx.strokeStyle = C.flipperHighlight; ctx.lineWidth = 1; ctx.stroke();
   });
-  fillCircle(108, 640, 5, C.flipper, C.flipperGlow, 6);
-  fillCircle(242, 640, 5, C.flipper, C.flipperGlow, 6);
-  fillCircle(108, 640, 2, C.flipperHighlight, null, 0);
-  fillCircle(242, 640, 2, C.flipperHighlight, null, 0);
+  fillCircle(50, 618, 5, C.flipper, C.flipperGlow, 6);
+  fillCircle(300, 618, 5, C.flipper, C.flipperGlow, 6);
+  fillCircle(50, 618, 2, C.flipperHighlight, null, 0);
+  fillCircle(300, 618, 2, C.flipperHighlight, null, 0);
 }
 
 function drawBumpers(bumperList) {
@@ -890,6 +1036,8 @@ function render() {
   drawLaneDots();
   drawArrows();
   drawRampPath();
+  drawRamp2Path();
+  drawRamp3Path();
   drawSlingDecorations();
   drawDispenser();
   drawSpinner(state.spinner);
@@ -925,16 +1073,22 @@ function clearTrail() { ballTrails.clear(); }
 function setPreviewBall(show) { showPreviewBall = show; }
 function setChargePower(power) { chargePower = power; }
 function setDispenserReady(ready) { dispenserReady = ready; }
+function setDispenser2Ready(ready) { dispenser2Ready = ready; }
 function setKickbackLit(lit) { kickbackLit = lit; }
 function setRampActive() { rampActiveTime = Date.now(); }
 function flashRampComplete() { rampCompleteFlash = Date.now(); }
+function setRamp2Active() { ramp2ActiveTime = Date.now(); }
+function flashRamp2Complete() { ramp2CompleteFlash = Date.now(); }
+function setRamp3Active() { ramp3ActiveTime = Date.now(); }
+function flashRamp3Complete() { ramp3CompleteFlash = Date.now(); }
 function setLoopBallPos(pos) { loopBallPos = pos; }
 function flashLoopComplete() { loopFlashTime = Date.now(); }
 
 export {
   initRenderer, render, resize, addScorePopup, clearTrail,
-  setPreviewBall, setChargePower, setDispenserReady,
+  setPreviewBall, setChargePower, setDispenserReady, setDispenser2Ready,
   setKickbackLit, setRampActive, flashRampComplete,
+  setRamp2Active, flashRamp2Complete, setRamp3Active, flashRamp3Complete,
   setLoopBallPos, flashLoopComplete,
   setTheme, getThemeList, getCurrentTheme,
   W, H,

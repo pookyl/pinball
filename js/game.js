@@ -1,15 +1,17 @@
 import {
-  initPhysics, launchBall, removeAllBalls, removeSingleBall, spawnExtraBall,
+  initPhysics, setMapLayout, launchBall, removeAllBalls, removeSingleBall, spawnExtraBall,
   activateFlipper, deactivateFlipper, applyBumperForce,
   step, getState, W, H, PF_CENTER, LANE_INNER_X,
-  DISPENSER_X, DISPENSER_Y, SPINNER_X, SPINNER_Y, KICKBACK_X, KICKBACK_Y,
-  RAMP_ENTRY_X, RAMP_ENTRY_Y, LOOP_X, LOOP_Y, LOOP_R,
+  DISPENSER_X, DISPENSER_Y, DISPENSER2_X, DISPENSER2_Y, SPINNER_X, SPINNER_Y, KICKBACK_X, KICKBACK_Y,
+  RAMP_ENTRY_X, RAMP_ENTRY_Y, RAMP2_ENTRY_X, RAMP2_ENTRY_Y, RAMP3_ENTRY_X, RAMP3_ENTRY_Y,
+  LOOP_X, LOOP_Y, LOOP_R,
   balls,
 } from './physics.js';
 import {
   initRenderer, render, addScorePopup, clearTrail,
-  setPreviewBall, setChargePower, setDispenserReady,
+  setPreviewBall, setChargePower, setDispenserReady, setDispenser2Ready,
   setKickbackLit, setRampActive, flashRampComplete,
+  setRamp2Active, flashRamp2Complete, setRamp3Active, flashRamp3Complete,
   setLoopBallPos, flashLoopComplete,
   setTheme, getThemeList, getCurrentTheme,
 } from './renderer.js';
@@ -37,8 +39,6 @@ let multiplierTimer = 0;
 let lastTime = 0;
 let paused = false;
 let chargeStart = 0;
-let lastDispenserTime = 0;
-
 let orbitActive = false;
 let orbitStartTime = 0;
 let kickbackAvailable = true;
@@ -47,6 +47,12 @@ let lastSpinnerAngle = 0;
 let comboCount = 0;
 let lastComboTime = 0;
 let lastRampTime = 0;
+let lastRamp2Time = 0;
+let lastRamp3Time = 0;
+let orbit2Active = false;
+let orbit2StartTime = 0;
+let orbit3Active = false;
+let orbit3StartTime = 0;
 let loopAnimating = false;
 let loopStartTime = 0;
 
@@ -96,15 +102,20 @@ function startGame() {
   multiplier = 1;
   multiplierTimer = 0;
   lastMilestone = 0;
-  lastDispenserTime = 0;
   lastRampTime = 0;
+  lastRamp2Time = 0;
+  lastRamp3Time = 0;
   orbitActive = false;
+  orbit2Active = false;
+  orbit3Active = false;
   kickbackAvailable = true;
   comboCount = 0;
   spinnerRotation = 0;
   loopAnimating = false;
   setLoopBallPos(null);
   setKickbackLit(true);
+  setDispenserReady(true);
+  setDispenser2Ready(true);
   updateHUD();
   prepareBall();
 }
@@ -116,6 +127,8 @@ function prepareBall() {
   kickbackAvailable = true;
   setKickbackLit(true);
   orbitActive = false;
+  orbit2Active = false;
+  orbit3Active = false;
   spinnerRotation = 0;
   lastSpinnerAngle = 0;
   comboCount = 0;
@@ -191,27 +204,33 @@ function addScore(value, x, y, popupOpts) {
   updateHUD();
 }
 
-function handleDispenserHit(ballBody) {
+function handleDispenserHit(ballBody, dispenserBody) {
+  const dx = dispenserBody.position.x;
+  const dy = dispenserBody.position.y;
+  const isLeft = dx < PF_CENTER;
+  const setReady = isLeft ? setDispenser2Ready : setDispenserReady;
+
   const now = Date.now();
-  if (now - lastDispenserTime < DISPENSER_COOLDOWN) {
-    addScore(100, DISPENSER_X, DISPENSER_Y - 30);
+  if (!dispenserBody._lastHit) dispenserBody._lastHit = 0;
+  if (now - dispenserBody._lastHit < DISPENSER_COOLDOWN) {
+    addScore(100, dx, dy - 30);
     return;
   }
-  lastDispenserTime = now;
-  setDispenserReady(false);
+  dispenserBody._lastHit = now;
+  setReady(false);
 
-  const dir = Matter.Vector.normalise(Matter.Vector.sub(ballBody.position, { x: DISPENSER_X, y: DISPENSER_Y }));
+  const dir = Matter.Vector.normalise(Matter.Vector.sub(ballBody.position, { x: dx, y: dy }));
   Matter.Body.applyForce(ballBody, ballBody.position, { x: dir.x * 0.008, y: dir.y * 0.008 });
 
   Audio.multiballActivate();
-  addScore(500, DISPENSER_X, DISPENSER_Y - 30);
+  addScore(500, dx, dy - 30);
 
   setTimeout(() => {
     const angle = -0.3 + Math.random() * 0.6;
-    spawnExtraBall(DISPENSER_X, DISPENSER_Y + 28, Math.sin(angle) * 5, 6);
+    spawnExtraBall(dx, dy + 28, Math.sin(angle) * 5, 6);
   }, 200);
 
-  setTimeout(() => setDispenserReady(true), DISPENSER_COOLDOWN);
+  setTimeout(() => setReady(true), DISPENSER_COOLDOWN);
 }
 
 function handleRampEntry(ballBody) {
@@ -259,22 +278,52 @@ function handleRampEntry(ballBody) {
 }
 
 function handleRampExit() {
-  if (!orbitActive) return;
-  if (Date.now() - orbitStartTime > ORBIT_TIMEOUT) {
+  const now = Date.now();
+  let awarded = false;
+
+  if (orbitActive) {
+    if (now - orbitStartTime <= ORBIT_TIMEOUT) {
+      addScore(500, PF_CENTER, 60, {
+        text: 'RAMP BONUS!',
+        color: 'rgba(0, 230, 118, 1)',
+        big: true,
+        duration: 1200,
+      });
+      tickCombo();
+      awarded = true;
+    }
     orbitActive = false;
-    return;
   }
-  orbitActive = false;
 
-  addScore(500, PF_CENTER, 60, {
-    text: 'RAMP BONUS!',
-    color: 'rgba(0, 230, 118, 1)',
-    big: true,
-    duration: 1200,
-  });
-  tickCombo();
+  if (orbit2Active) {
+    if (now - orbit2StartTime <= ORBIT_TIMEOUT) {
+      addScore(400, PF_CENTER - 40, 60, {
+        text: 'LEFT BONUS!',
+        color: 'rgba(186, 85, 211, 1)',
+        big: true,
+        duration: 1200,
+      });
+      tickCombo();
+      awarded = true;
+    }
+    orbit2Active = false;
+  }
 
-  if (!kickbackAvailable) {
+  if (orbit3Active) {
+    if (now - orbit3StartTime <= ORBIT_TIMEOUT) {
+      addScore(400, PF_CENTER + 40, 60, {
+        text: 'RIGHT BONUS!',
+        color: 'rgba(0, 188, 255, 1)',
+        big: true,
+        duration: 1200,
+      });
+      tickCombo();
+      awarded = true;
+    }
+    orbit3Active = false;
+  }
+
+  if (awarded && !kickbackAvailable) {
     kickbackAvailable = true;
     setKickbackLit(true);
     addScorePopup(KICKBACK_X + 20, KICKBACK_Y, 0, {
@@ -283,6 +332,58 @@ function handleRampExit() {
       duration: 800,
     });
   }
+}
+
+function handleRamp2Entry(ballBody) {
+  const now = Date.now();
+  if (now - lastRamp2Time < RAMP_COOLDOWN) return;
+  if (loopAnimating) return;
+  if (ballBody.velocity.y > -2) return;
+  lastRamp2Time = now;
+
+  Audio.rampComplete();
+  flashRamp2Complete();
+  setRamp2Active();
+
+  addScore(400, RAMP2_ENTRY_X, RAMP2_ENTRY_Y - 30, {
+    text: 'LEFT RAMP!',
+    color: 'rgba(186, 85, 211, 1)',
+    big: true,
+    duration: 1000,
+  });
+  tickCombo();
+
+  orbit2Active = true;
+  orbit2StartTime = now;
+
+  const vy = Math.min(ballBody.velocity.y, -10);
+  Matter.Body.setVelocity(ballBody, { x: ballBody.velocity.x * 0.7, y: vy });
+}
+
+function handleRamp3Entry(ballBody) {
+  const now = Date.now();
+  if (now - lastRamp3Time < RAMP_COOLDOWN) return;
+  if (loopAnimating) return;
+  if (ballBody.velocity.y > -2) return;
+  lastRamp3Time = now;
+
+  Audio.rampComplete();
+  flashRamp3Complete();
+  setRamp3Active();
+
+  addScore(400, RAMP3_ENTRY_X, RAMP3_ENTRY_Y - 30, {
+    text: 'RIGHT RAMP!',
+    color: 'rgba(0, 188, 255, 1)',
+    big: true,
+    duration: 1000,
+  });
+  tickCombo();
+
+  orbit3Active = true;
+  orbit3StartTime = now;
+
+  const vy = Math.min(ballBody.velocity.y, -10);
+  Matter.Body.setVelocity(ballBody, { x: ballBody.velocity.x * 0.7, y: vy });
 }
 
 function updateLoopAnimation() {
@@ -300,7 +401,10 @@ function updateLoopAnimation() {
     setLoopBallPos(null);
     flashLoopComplete();
 
-    spawnExtraBall(LOOP_X, LOOP_Y - LOOP_R - 5, 0, -12);
+    const loopSpeed = 12;
+    const loopAngle = (Math.random() - 0.5) * Math.PI * 0.67;
+    spawnExtraBall(LOOP_X, LOOP_Y - LOOP_R - 5,
+      loopSpeed * Math.sin(loopAngle), -loopSpeed * Math.cos(loopAngle));
 
     addScore(1000, LOOP_X, LOOP_Y, {
       text: 'LOOP COMPLETE!',
@@ -327,7 +431,7 @@ function handleKickback(ballBody) {
   setKickbackLit(false);
   Audio.kickbackFire();
 
-  Matter.Body.setVelocity(ballBody, { x: 2, y: -14 });
+  Matter.Body.setVelocity(ballBody, { x: 0, y: -14 });
 
   addScore(0, KICKBACK_X, KICKBACK_Y - 25, {
     text: 'SAVED!',
@@ -402,13 +506,26 @@ function handleCollision(event) {
 
     if (labels.includes('dispenser') && labels.includes('ball')) {
       const hitBall = pair.bodyA.label === 'ball' ? pair.bodyA : pair.bodyB;
-      handleDispenserHit(hitBall);
+      const hitDispenser = pair.bodyA.label === 'dispenser' ? pair.bodyA : pair.bodyB;
+      handleDispenserHit(hitBall, hitDispenser);
       continue;
     }
 
     if (labels.includes('ramp_entry') && labels.includes('ball')) {
       const hitBall = pair.bodyA.label === 'ball' ? pair.bodyA : pair.bodyB;
       handleRampEntry(hitBall);
+      continue;
+    }
+
+    if (labels.includes('ramp2_entry') && labels.includes('ball')) {
+      const hitBall = pair.bodyA.label === 'ball' ? pair.bodyA : pair.bodyB;
+      handleRamp2Entry(hitBall);
+      continue;
+    }
+
+    if (labels.includes('ramp3_entry') && labels.includes('ball')) {
+      const hitBall = pair.bodyA.label === 'ball' ? pair.bodyA : pair.bodyB;
+      handleRamp3Entry(hitBall);
       continue;
     }
 
@@ -430,6 +547,17 @@ function handleCollision(event) {
 
     const bumperBody = applyBumperForce(pair);
     if (bumperBody) {
+      const hitBall = pair.bodyA.label === 'ball' ? pair.bodyA : pair.bodyB;
+      const now = Date.now();
+      if (!hitBall._bumperHitStart || now - hitBall._bumperHitStart > 2000) {
+        hitBall._bumperHitStart = now;
+        hitBall._bumperHits = 0;
+      }
+      hitBall._bumperHits++;
+      if (hitBall._bumperHits > 8) {
+        Matter.Body.setVelocity(hitBall, { x: (Math.random() - 0.5) * 6, y: 8 });
+        hitBall._bumperHits = 0;
+      }
       addScore(bumperBody.scoreValue, bumperBody.position.x, bumperBody.position.y - bumperBody.bumperRadius - 10);
       Audio.bumperHit(bumperBody.scoreValue);
       tickCombo();
@@ -507,6 +635,12 @@ function gameLoop(timestamp) {
     if (orbitActive && Date.now() - orbitStartTime > ORBIT_TIMEOUT) {
       orbitActive = false;
     }
+    if (orbit2Active && Date.now() - orbit2StartTime > ORBIT_TIMEOUT) {
+      orbit2Active = false;
+    }
+    if (orbit3Active && Date.now() - orbit3StartTime > ORBIT_TIMEOUT) {
+      orbit3Active = false;
+    }
   }
 
   if (multiplier > 1 && Date.now() - multiplierTimer > 8000) {
@@ -549,6 +683,7 @@ function populateThemeSelector() {
 
 function selectTheme(id) {
   setTheme(id);
+  setMapLayout(id);
   localStorage.setItem('pinball_theme', id);
   els.themeOptions.querySelectorAll('.theme-btn').forEach(btn => {
     btn.classList.toggle('selected', btn.dataset.theme === id);
@@ -561,6 +696,7 @@ function init() {
   setTheme(savedTheme);
 
   const physics = initPhysics();
+  setMapLayout(savedTheme);
   initRenderer();
 
   Matter.Events.on(physics.engine, 'collisionStart', handleCollision);

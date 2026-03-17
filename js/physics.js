@@ -17,9 +17,10 @@ let balls = [];
 let leftFlipper, rightFlipper;
 let leftFlipperConstraint, rightFlipperConstraint;
 let bumpers = [];
+let targets = [];
 let drainSensor, dispenserSensor;
 let spinner;
-let rampEntry, rampExit, kickbackSensor;
+let rampEntry, rampExit, ramp2Entry, ramp2Exit, ramp3Entry, ramp3Exit, kickbackSensor;
 let bodies = {};
 
 const LANE_INNER_X = 338;
@@ -31,13 +32,115 @@ const MAX_LAUNCH_SPEED = 30;
 const PF_CENTER = 175;
 const DISPENSER_X = 280;
 const DISPENSER_Y = 155;
+const DISPENSER2_X = 75;
+const DISPENSER2_Y = 175;
 const SPINNER_X = PF_CENTER;
 const SPINNER_Y = 120;
-const KICKBACK_X = 80;
-const KICKBACK_Y = 650;
+const KICKBACK_X = 175;
+const KICKBACK_Y = 635;
 const LOOP_X = PF_CENTER;
 const LOOP_Y = 430;
 const LOOP_R = 55;
+
+const MAP_CONFIGS = {
+  neon: {
+    bumpers: [
+      { x: PF_CENTER, y: 195, r: 26 },
+      { x: PF_CENTER - 50, y: 270, r: 24 },
+      { x: PF_CENTER + 50, y: 270, r: 24 },
+      { x: PF_CENTER - 35, y: 340, r: 20 },
+      { x: PF_CENTER + 35, y: 350, r: 20 },
+    ],
+    targets: [
+      { x: 52, y: 410, w: 10, h: 36, label: 'target_left', score: 250 },
+      { x: 316, y: 410, w: 10, h: 36, label: 'target_right', score: 250 },
+      { x: 115, y: 90, w: 10, h: 26, label: 'target_top_0', score: 150 },
+      { x: 175, y: 90, w: 10, h: 26, label: 'target_top_1', score: 150 },
+      { x: 235, y: 90, w: 10, h: 26, label: 'target_top_2', score: 150 },
+      { x: 100, y: 140, w: 8, h: 20, label: 'target_drop_0', score: 200 },
+      { x: 150, y: 140, w: 8, h: 20, label: 'target_drop_1', score: 200 },
+      { x: 200, y: 140, w: 8, h: 20, label: 'target_drop_2', score: 200 },
+      { x: 250, y: 140, w: 8, h: 20, label: 'target_drop_3', score: 200 },
+    ],
+  },
+  retro: {
+    bumpers: [
+      { x: PF_CENTER - 60, y: 210, r: 24 },
+      { x: PF_CENTER + 60, y: 210, r: 24 },
+      { x: PF_CENTER, y: 280, r: 28 },
+      { x: PF_CENTER - 50, y: 355, r: 22 },
+      { x: PF_CENTER + 50, y: 355, r: 22 },
+    ],
+    targets: [
+      { x: 52, y: 370, w: 10, h: 36, label: 'target_left', score: 250 },
+      { x: 316, y: 370, w: 10, h: 36, label: 'target_right', score: 250 },
+      { x: 100, y: 90, w: 10, h: 26, label: 'target_top_0', score: 200 },
+      { x: 160, y: 90, w: 10, h: 26, label: 'target_top_1', score: 200 },
+      { x: 220, y: 90, w: 10, h: 26, label: 'target_top_2', score: 200 },
+      { x: 130, y: 145, w: 8, h: 20, label: 'target_drop_0', score: 150 },
+      { x: 175, y: 145, w: 8, h: 20, label: 'target_drop_1', score: 150 },
+      { x: 220, y: 145, w: 8, h: 20, label: 'target_drop_2', score: 150 },
+    ],
+  },
+  cyber: {
+    bumpers: [
+      { x: PF_CENTER, y: 190, r: 22 },
+      { x: PF_CENTER - 55, y: 250, r: 20 },
+      { x: PF_CENTER + 55, y: 250, r: 20 },
+      { x: PF_CENTER, y: 310, r: 22 },
+      { x: PF_CENTER - 35, y: 370, r: 18 },
+      { x: PF_CENTER + 35, y: 370, r: 18 },
+    ],
+    targets: [
+      { x: 52, y: 400, w: 10, h: 36, label: 'target_left', score: 300 },
+      { x: 316, y: 400, w: 10, h: 36, label: 'target_right', score: 300 },
+      { x: 52, y: 310, w: 10, h: 26, label: 'target_left_2', score: 200 },
+      { x: 316, y: 310, w: 10, h: 26, label: 'target_right_2', score: 200 },
+      { x: 130, y: 90, w: 10, h: 26, label: 'target_top_0', score: 150 },
+      { x: 220, y: 90, w: 10, h: 26, label: 'target_top_1', score: 150 },
+      { x: 115, y: 140, w: 8, h: 20, label: 'target_drop_0', score: 200 },
+      { x: 175, y: 140, w: 8, h: 20, label: 'target_drop_1', score: 200 },
+      { x: 235, y: 140, w: 8, h: 20, label: 'target_drop_2', score: 200 },
+    ],
+  },
+  inferno: {
+    bumpers: [
+      { x: PF_CENTER, y: 195, r: 28 },
+      { x: PF_CENTER - 60, y: 275, r: 24 },
+      { x: PF_CENTER + 60, y: 275, r: 24 },
+      { x: PF_CENTER, y: 340, r: 20 },
+    ],
+    targets: [
+      { x: 52, y: 420, w: 10, h: 36, label: 'target_left', score: 250 },
+      { x: 316, y: 420, w: 10, h: 36, label: 'target_right', score: 250 },
+      { x: 100, y: 85, w: 10, h: 26, label: 'target_top_0', score: 200 },
+      { x: 160, y: 85, w: 10, h: 26, label: 'target_top_1', score: 200 },
+      { x: 220, y: 85, w: 10, h: 26, label: 'target_top_2', score: 200 },
+      { x: 85, y: 190, w: 8, h: 20, label: 'target_drop_0', score: 300 },
+      { x: 175, y: 155, w: 8, h: 20, label: 'target_drop_1', score: 300 },
+      { x: 265, y: 190, w: 8, h: 20, label: 'target_drop_2', score: 300 },
+    ],
+  },
+  ocean: {
+    bumpers: [
+      { x: PF_CENTER - 60, y: 200, r: 24 },
+      { x: PF_CENTER + 65, y: 230, r: 24 },
+      { x: PF_CENTER, y: 295, r: 26 },
+      { x: PF_CENTER - 60, y: 365, r: 18 },
+      { x: PF_CENTER + 55, y: 355, r: 18 },
+    ],
+    targets: [
+      { x: 52, y: 390, w: 10, h: 36, label: 'target_left', score: 250 },
+      { x: 316, y: 430, w: 10, h: 36, label: 'target_right', score: 250 },
+      { x: 120, y: 90, w: 10, h: 26, label: 'target_top_0', score: 150 },
+      { x: 190, y: 85, w: 10, h: 26, label: 'target_top_1', score: 150 },
+      { x: 260, y: 90, w: 10, h: 26, label: 'target_top_2', score: 150 },
+      { x: 90, y: 145, w: 8, h: 20, label: 'target_drop_0', score: 200 },
+      { x: 155, y: 140, w: 8, h: 20, label: 'target_drop_1', score: 200 },
+      { x: 220, y: 145, w: 8, h: 20, label: 'target_drop_2', score: 200 },
+    ],
+  },
+};
 
 function createEngine() {
   engine = Engine.create({ gravity: { x: 0, y: 0.8 } });
@@ -78,7 +181,7 @@ function createWalls() {
   w.push(Bodies.rectangle(378, 48, 60, 10, wallOpts({ angle: Math.PI / 4, restitution: 0.8 })));
 
   // Top area -- arch lowered so gap to top wall > ball diameter (was 23px, now 31px)
-  //w.push(Bodies.rectangle(130, 36, 150, 10, wallOpts({ chamfer: { radius: 5 }, angle: 0.08, restitution: 0.8 })));
+  w.push(Bodies.rectangle(140, 36, 80, 10, wallOpts({ chamfer: { radius: 5 }, angle: -0.47, restitution: 0.8 })));
   //w.push(Bodies.rectangle(48, 95, 8, 90, wallOpts({ angle: 0.22, chamfer: { radius: 4 } })));
   w.push(Bodies.rectangle(40, 130, 50, 8, wallOpts({ angle: 0.45, chamfer: { radius: 4 }, restitution: 0.7 })));
   w.push(fillet(56, 144, 10));
@@ -88,10 +191,10 @@ function createWalls() {
   // Left side rails
   w.push(Bodies.rectangle(60, 400, 8, 110, wallOpts({ angle: 0, chamfer: { radius: 4 } })));
   //w.push(fillet(40, 278, 10));
- // w.push(Bodies.rectangle(38, 380, 8, 120, wallOpts({ angle: 0.08, chamfer: { radius: 4 } })));
+  //w.push(Bodies.rectangle(38, 380, 8, 120, wallOpts({ angle: 0.08, chamfer: { radius: 4 } })));
   //w.push(fillet(34, 445, 12));
   // Left guide: bridges gap between left rail fillet and left slingshot
-  //w.push(Bodies.rectangle(50, 472, 8, 48, wallOpts({ angle: 0.38, chamfer: { radius: 4 } })));
+  w.push(Bodies.rectangle(50, 472, 8, 48, wallOpts({ angle: 0.38, chamfer: { radius: 4 } })));
   w.push(fillet(60, 494, 6));
 
   // Right side rails -- angled steeply inward, gap to tunnel wall always > ball diameter
@@ -134,65 +237,53 @@ function createSlingshot(cx, cy, isLeft) {
 }
 
 function createFlippers() {
-  const fw = 72, fh = 14, fy = 640;
+  const fw = 115, fh = 14, fy = 618;
   const opts = {
     density: 0.02, restitution: 0.5, friction: 0.05, frictionStatic: 0.05,
     chamfer: { radius: 7 },
-    collisionFilter: { category: CATEGORY.FLIPPER }, label: 'flipper',
+    collisionFilter: { category: CATEGORY.FLIPPER, mask: CATEGORY.BALL }, label: 'flipper',
   };
-  leftFlipper = Bodies.rectangle(140, fy, fw, fh, { ...opts, label: 'leftFlipper' });
+  leftFlipper = Bodies.rectangle(97.5, fy, fw, fh, { ...opts, label: 'leftFlipper' });
   leftFlipperConstraint = Constraint.create({
-    pointA: { x: 108, y: fy }, bodyB: leftFlipper,
+    pointA: { x: 50, y: fy }, bodyB: leftFlipper,
     pointB: { x: -fw / 2 + 10, y: 0 }, stiffness: 0.9, length: 0,
   });
-  rightFlipper = Bodies.rectangle(210, fy, fw, fh, { ...opts, label: 'rightFlipper' });
+  rightFlipper = Bodies.rectangle(252.5, fy, fw, fh, { ...opts, label: 'rightFlipper' });
   rightFlipperConstraint = Constraint.create({
-    pointA: { x: 242, y: fy }, bodyB: rightFlipper,
+    pointA: { x: 300, y: fy }, bodyB: rightFlipper,
     pointB: { x: fw / 2 - 10, y: 0 }, stiffness: 0.9, length: 0,
   });
   Composite.add(world, [leftFlipper, rightFlipper, leftFlipperConstraint, rightFlipperConstraint]);
 }
 
-function createBumpers() {
-  bumpers = [];
-  [
-    { x: PF_CENTER, y: 195, r: 26 },
-    { x: PF_CENTER - 50, y: 270, r: 24 },
-    { x: PF_CENTER + 50, y: 270, r: 24 },
-    { x: PF_CENTER - 35, y: 340, r: 20 },
-    { x: PF_CENTER + 35, y: 350, r: 20 },
-  ].forEach((pos, i) => {
+function setMapLayout(themeId) {
+  const config = MAP_CONFIGS[themeId] || MAP_CONFIGS.neon;
+
+  bumpers.forEach(b => Composite.remove(world, b));
+  bumpers.length = 0;
+  targets.forEach(t => Composite.remove(world, t));
+  targets.length = 0;
+
+  config.bumpers.forEach((pos, i) => {
     const b = Bodies.circle(pos.x, pos.y, pos.r, {
       isStatic: true, restitution: 1.5, friction: 0.01, frictionStatic: 0.02,
       label: `bumper_${i}`, collisionFilter: { category: CATEGORY.BUMPER },
     });
-    b.bumperRadius = pos.r; b.hitTime = 0;
+    b.bumperRadius = pos.r;
+    b.hitTime = 0;
     b.scoreValue = pos.r >= 26 ? 500 : pos.r >= 24 ? 300 : 200;
     bumpers.push(b);
   });
   Composite.add(world, bumpers);
-}
 
-function createTargets() {
-  const targets = [];
   const tO = { isStatic: true, isSensor: true, collisionFilter: { category: CATEGORY.SENSOR } };
-
-  const lt = Bodies.rectangle(52, 410, 10, 36, { ...tO, label: 'target_left' });
-  lt.scoreValue = 250; lt.hitTime = 0; targets.push(lt);
-  const rt = Bodies.rectangle(316, 410, 10, 36, { ...tO, label: 'target_right' });
-  rt.scoreValue = 250; rt.hitTime = 0; targets.push(rt);
-
-  for (let i = 0; i < 3; i++) {
-    const t = Bodies.rectangle(115 + i * 60, 90, 10, 26, { ...tO, label: `target_top_${i}` });
-    t.scoreValue = 150; t.hitTime = 0; targets.push(t);
-  }
-  for (let i = 0; i < 4; i++) {
-    const t = Bodies.rectangle(100 + i * 50, 140, 8, 20, { ...tO, label: `target_drop_${i}` });
-    t.scoreValue = 200; t.hitTime = 0; targets.push(t);
-  }
-
+  config.targets.forEach(def => {
+    const t = Bodies.rectangle(def.x, def.y, def.w, def.h, { ...tO, label: def.label });
+    t.scoreValue = def.score;
+    t.hitTime = 0;
+    targets.push(t);
+  });
   Composite.add(world, targets);
-  return targets;
 }
 
 function createDispenser() {
@@ -201,7 +292,14 @@ function createDispenser() {
     label: 'dispenser', collisionFilter: { category: CATEGORY.BUMPER },
   });
   dispenserSensor.hitTime = 0;
-  Composite.add(world, dispenserSensor);
+
+  const dispenserSensor2 = Bodies.circle(DISPENSER2_X, DISPENSER2_Y, 22, {
+    isStatic: true, restitution: 1.4, friction: 0.01, frictionStatic: 0.02,
+    label: 'dispenser', collisionFilter: { category: CATEGORY.BUMPER },
+  });
+  dispenserSensor2.hitTime = 0;
+
+  Composite.add(world, [dispenserSensor, dispenserSensor2]);
 }
 
 function createSpinner() {
@@ -220,12 +318,18 @@ function createSpinner() {
 
 const RAMP_ENTRY_X = 220;
 const RAMP_ENTRY_Y = 485;
+const RAMP2_ENTRY_X = 95;
+const RAMP2_ENTRY_Y = 480;
+const RAMP3_ENTRY_X = 258;
+const RAMP3_ENTRY_Y = 445;
 
 function createRampSensors() {
   const sO = { isStatic: true, isSensor: true, collisionFilter: { category: CATEGORY.SENSOR } };
   rampEntry = Bodies.rectangle(RAMP_ENTRY_X, RAMP_ENTRY_Y, 50, 26, { ...sO, label: 'ramp_entry' });
-  rampExit = Bodies.rectangle(PF_CENTER, 50, 100, 20, { ...sO, label: 'ramp_exit' });
-  Composite.add(world, [rampEntry, rampExit]);
+  rampExit = Bodies.rectangle(PF_CENTER, 50, 200, 20, { ...sO, label: 'ramp_exit' });
+  ramp2Entry = Bodies.rectangle(RAMP2_ENTRY_X, RAMP2_ENTRY_Y, 45, 24, { ...sO, label: 'ramp2_entry' });
+  ramp3Entry = Bodies.rectangle(RAMP3_ENTRY_X, RAMP3_ENTRY_Y, 45, 24, { ...sO, label: 'ramp3_entry' });
+  Composite.add(world, [rampEntry, rampExit, ramp2Entry, ramp3Entry]);
 }
 
 function createKickback() {
@@ -250,7 +354,7 @@ function makeBallBody(x, y) {
     density: 0.001, label: 'ball',
     collisionFilter: {
       category: CATEGORY.BALL,
-      mask: CATEGORY.WALL | CATEGORY.FLIPPER | CATEGORY.BUMPER | CATEGORY.SENSOR,
+      mask: CATEGORY.WALL | CATEGORY.FLIPPER | CATEGORY.BUMPER | CATEGORY.SENSOR | CATEGORY.BALL,
     },
   });
   b._exitedLane = false;
@@ -269,7 +373,7 @@ function spawnExtraBall(x, y, vx, vy) {
   const b = makeBallBody(x, y);
   b._exitedLane = true;
   b.collisionFilter.mask =
-    CATEGORY.WALL | CATEGORY.FLIPPER | CATEGORY.BUMPER | CATEGORY.SENSOR | CATEGORY.GATE;
+    CATEGORY.WALL | CATEGORY.FLIPPER | CATEGORY.BUMPER | CATEGORY.SENSOR | CATEGORY.GATE | CATEGORY.BALL;
   Composite.add(world, b);
   balls.push(b);
   Body.setVelocity(b, { x: vx || 0, y: vy || -6 });
@@ -331,7 +435,7 @@ function step(delta) {
     if (!b._exitedLane && bx < LANE_INNER_X - 20) {
       b._exitedLane = true;
       b.collisionFilter.mask =
-        CATEGORY.WALL | CATEGORY.FLIPPER | CATEGORY.BUMPER | CATEGORY.SENSOR | CATEGORY.GATE;
+        CATEGORY.WALL | CATEGORY.FLIPPER | CATEGORY.BUMPER | CATEGORY.SENSOR | CATEGORY.GATE | CATEGORY.BALL;
     }
     const speed = Vector.magnitude(b.velocity);
     const inLane = bx > LANE_INNER_X - 20;
@@ -348,8 +452,7 @@ function initPhysics() {
   createEngine();
   const walls = createWalls();
   createFlippers();
-  createBumpers();
-  const targets = createTargets();
+  setMapLayout('neon');
   createDispenser();
   createSpinner();
   createRampSensors();
@@ -361,9 +464,10 @@ function initPhysics() {
 
 export {
   W, H, CATEGORY, LANE_INNER_X, LAUNCH_X, LAUNCH_Y, PF_CENTER,
-  DISPENSER_X, DISPENSER_Y, SPINNER_X, SPINNER_Y, KICKBACK_X, KICKBACK_Y,
-  RAMP_ENTRY_X, RAMP_ENTRY_Y, LOOP_X, LOOP_Y, LOOP_R,
-  initPhysics, createBall, launchBall, removeAllBalls, removeSingleBall, spawnExtraBall,
+  DISPENSER_X, DISPENSER_Y, DISPENSER2_X, DISPENSER2_Y, SPINNER_X, SPINNER_Y, KICKBACK_X, KICKBACK_Y,
+  RAMP_ENTRY_X, RAMP_ENTRY_Y, RAMP2_ENTRY_X, RAMP2_ENTRY_Y, RAMP3_ENTRY_X, RAMP3_ENTRY_Y,
+  LOOP_X, LOOP_Y, LOOP_R,
+  initPhysics, setMapLayout, createBall, launchBall, removeAllBalls, removeSingleBall, spawnExtraBall,
   activateFlipper, deactivateFlipper, applyBumperForce, step, bumpers, balls,
 };
 
